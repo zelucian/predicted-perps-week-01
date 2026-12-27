@@ -222,6 +222,35 @@ class PositionParsingTests(unittest.TestCase):
             {"symbol": "ETH-PERP.HYPERLIQUID", "qty": "0"}]}), {})
 
 
+class SendPathTests(unittest.TestCase):
+    def test_client_exposes_place(self):
+        # Regression: place() once sat dead inside parse_positions,
+        # so every live order failed before reaching the venue.
+        client = bot.PredictedClient("https://api.predicted.gg", "k")
+        self.assertTrue(callable(client.place))
+
+    def test_live_send_tags_and_counts_order(self):
+        sent = []
+
+        class FakeClient:
+            def place(self, order):
+                sent.append(order)
+                return {"order": {"status": "filled",
+                                  "filled_qty": "0.027",
+                                  "fees": "0.5"}}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            state = bot.TideState("abcd1234", Path(tmp) / "state.json")
+            tide = bot.TideBot(FakeClient(), state, None, live=True)
+            ok = tide._send("BTC-PERP.HYPERLIQUID", Decimal("1350"),
+                            Decimal("50000"), Decimal("0"),
+                            Decimal("0"), "test rebalance")
+            self.assertTrue(ok)
+            self.assertEqual(sent[0]["client_order_id"],
+                             "mf1.abcd1234.1")
+            self.assertEqual(state.get("orders_placed"), 1)
+
+
 class StateTests(unittest.TestCase):
     def test_tags_are_monotonic_across_restarts(self):
         with tempfile.TemporaryDirectory() as tmp:

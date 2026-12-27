@@ -416,6 +416,11 @@ class PredictedClient:
                            bearer=self.api_key, retries=1)
         return parse_positions(doc)
 
+    def place(self, order: dict) -> dict:
+        _, doc = http_json("POST", self.base + "/v1/orders",
+                           payload=order, bearer=self.api_key)
+        return doc
+
 
 def parse_positions(doc: dict) -> dict[str, Decimal]:
     """Signed quantity per symbol from a /v1/positions document.
@@ -438,11 +443,6 @@ def parse_positions(doc: dict) -> dict[str, Decimal]:
         if symbol and qty != 0:
             held[symbol] = qty
     return held
-
-    def place(self, order: dict) -> dict:
-        _, doc = http_json("POST", self.base + "/v1/orders",
-                           payload=order, bearer=self.api_key)
-        return doc
 
 
 def fetch_closes(coin: str, hours: int = 96) -> list[Decimal]:
