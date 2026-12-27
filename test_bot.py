@@ -172,6 +172,14 @@ class OrderTests(unittest.TestCase):
         self.assertEqual(order["side"], "sell")
         self.assertEqual(order["qty"], "1")
 
+    def test_partial_sell_qty_floors_to_venue_increment(self):
+        # The venue refuses quantities finer than 0.01
+        # (qty_increment), so a $200 SOL short at $59.94 sells 3.33.
+        order = bot.order_for_delta("SOL-PERP.HYPERLIQUID",
+                                    Decimal("-200"), Decimal("59.94"),
+                                    Decimal("0"), Decimal("0"), self.TAG)
+        self.assertEqual(order["qty"], "3.33")
+
     def test_full_close_long_sells_exact_qty(self):
         order = bot.order_for_delta("BTC-PERP.HYPERLIQUID",
                                     Decimal("-10000"), Decimal("50000"),

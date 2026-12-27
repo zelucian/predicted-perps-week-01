@@ -335,8 +335,10 @@ def order_for_delta(symbol: str, delta: Decimal, price: Decimal,
     """Market order moving a leg by signed `delta` notional.
 
     Buys that open or add use notional; sells use quantity floored to
-    six decimals. A full close sends the exact quantity held (either
-    side), so no dust position survives a flatten. Perp symbols only.
+    two decimals, the venue's quantity increment (a finer quantity is
+    refused with qty_increment). A full close sends the exact
+    quantity held (either side), so no dust position survives a
+    flatten. Perp symbols only.
     """
     if symbol not in LEG_CAPS:
         raise ValueError(f"refusing non-perp symbol {symbol!r}")
@@ -361,7 +363,7 @@ def order_for_delta(symbol: str, delta: Decimal, price: Decimal,
         base["side"] = "buy"
         base["notional"] = str(abs(delta).quantize(Decimal("0.01")))
     else:
-        qty = (abs(delta) / price).quantize(Decimal("0.000001"),
+        qty = (abs(delta) / price).quantize(Decimal("0.01"),
                                             rounding=ROUND_DOWN)
         if qty <= 0:
             raise ValueError("sell quantity rounds to zero")
